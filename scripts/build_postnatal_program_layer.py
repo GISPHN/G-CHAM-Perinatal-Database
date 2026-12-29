@@ -47,7 +47,7 @@ from build_western_japan_postnatal_taxable import (  # noqa: E402
 )
 from postnatal_fee_parser import PARSER_VERSION, parse_fee  # noqa: E402
 
-BUILD_VERSION = "postnatal-program-layer-1.1.0"
+BUILD_VERSION = "postnatal-program-layer-1.2.0"
 HOUSEHOLD_TYPES = {"1": "住民税課税世帯", "2": "住民税非課税世帯", "3": "生活保護世帯"}
 PROCEDURE_NAMES = {
     1: "自治体の子育てアプリからの申請", 2: "自治体HPからの電子申請",
@@ -291,6 +291,8 @@ def service_attributes(row: dict) -> dict:
 def main() -> int:
     parser = argparse.ArgumentParser()
     parser.add_argument("--root", type=Path, default=Path(__file__).resolve().parents[1])
+    parser.add_argument("--from-snapshots", action="store_true",
+                        help="use the committed December snapshot tables instead of work/ caches")
     args = parser.parse_args()
     root = args.root
     snap, der, qual = root / "data/snapshots/2026", root / "data/derived/2026", root / "data/quality/2026"
@@ -325,8 +327,19 @@ def main() -> int:
 
     # ---- December cache observations (households 2/3 and contract discovery)
     cache_dir = root / "work/postnatal_household_cache"
+    cache_paths = [] if args.from_snapshots or not cache_dir.exists() else sorted(cache_dir.glob("*.json"))
+    use_cache = bool(cache_paths)
+    if not use_cache:
+        # A fresh checkout has no work/ cache. Never overwrite the committed December
+        # observations with empty tables: read them back as inputs instead.
+        snapshot_inputs = [snap / "postnatal_household_relations.csv", snap / "postnatal_household_services.csv",
+                           snap / "postnatal_municipality_program_observations.csv"]
+        missing = [p.name for p in snapshot_inputs if not p.exists()]
+        if missing:
+            raise SystemExit("no work/postnatal_household_cache and missing snapshot inputs: " + ", ".join(missing))
+        print("no local cache: using committed December snapshot tables", file=sys.stderr)
     new_relations, new_services, program_obs = [], [], []
-    for path in sorted(cache_dir.glob("*.json")) if cache_dir.exists() else []:
+    for path in cache_paths:
         obs = json.loads(path.read_text(encoding="utf-8"))
         key = (obs["birth_navi_id"], obs["municipality_code"])
         base = rel_by_key.get(key)
@@ -358,8 +371,12 @@ def main() -> int:
                 "procedure_labels": ";".join(PROCEDURE_NAMES.get(p["type"], str(p["type"])) for p in (block.get("procedures") or [])),
                 "retrieved_at_utc": obs["retrieved_at_utc"],
             })
-    write_csv(snap / "postnatal_household_relations.csv", new_relations)
-    write_csv(snap / "postnatal_household_services.csv", new_services)
+    if use_cache:
+        write_csv(snap / "postnatal_household_relations.csv", new_relations)
+        write_csv(snap / "postnatal_household_services.csv", new_services)
+    else:
+        new_relations = read_csv(snap / "postnatal_household_relations.csv")
+        new_services = read_csv(snap / "postnatal_household_services.csv")
 
     # one program observation per municipality (most frequent variant) + variant count
     prog_by_muni = defaultdict(list)
@@ -384,7 +401,10 @@ def main() -> int:
             "distinct_variant_count": len(counts),
             "retrieved_at_utc_max": max(p["retrieved_at_utc"] for p in obs_list),
         })
-    write_csv(snap / "postnatal_municipality_program_observations.csv", program_rows)
+    if use_cache:
+        write_csv(snap / "postnatal_municipality_program_observations.csv", program_rows)
+    else:
+        program_rows = read_csv(snap / "postnatal_municipality_program_observations.csv")
 
     # ---- unified service rows
     all_services = taxable_services + new_services
@@ -479,6 +499,7 @@ def main() -> int:
                 "amount_min_yen": int(r["amount_min_yen"]), "amount_max_yen": int(r["amount_max_yen"]),
                 "amount_is_range": int(r["amount_min_yen"] != r["amount_max_yen"]), "open_ended_range": 0,
                 "segment_text": r["tier_label"], "unit_source": "manual",
+                "scope_dimension": "", "scope_label": "", "scope_lower": None, "scope_upper": None, "scope_unit": "",
             } for r in sorted(manual[text], key=lambda x: int(x["component_index"]))]
             ambiguous = any(r["review_decision"] == "ambiguous" for r in manual[text])
             status, flags, method = ("ambiguous_manual" if ambiguous else "manual_parse"), parse_fee(text)["flags"], "manual"
@@ -499,6 +520,8 @@ def main() -> int:
                 "fee_text": text, "fee_parse_status": status, "parse_method": method,
                 "tier_dimension": c["tier_dimension"], "tier_label": c["tier_label"],
                 "tier_lower": c["tier_lower"], "tier_upper": c["tier_upper"], "tier_unit": c["tier_unit"],
+                "scope_dimension": c["scope_dimension"], "scope_label": c["scope_label"],
+                "scope_lower": c["scope_lower"], "scope_upper": c["scope_upper"], "scope_unit": c["scope_unit"],
                 "amount_min_yen": c["amount_min_yen"],
                 "amount_max_yen": c["amount_max_yen"] if c["amount_max_yen"] is not None else "",
                 "amount_is_range": c["amount_is_range"], "open_ended_range": c["open_ended_range"],
@@ -529,12 +552,16 @@ def main() -> int:
                 no_amount += 1
             for c in cs:
                 dims[c["tier_dimension"]] += 1
+                if c["scope_dimension"]:
+                    dims[c["scope_dimension"]] += 1
                 if c["price_unit"] not in COMPARABLE_UNITS or c["tier_dimension"] == "unspecified_alternatives":
                     excluded_units[c["price_unit"]] += 1
                     continue
                 lo = c["amount_min_yen"]
                 hi = c["amount_max_yen"] if c["amount_max_yen"] != "" else lo
-                is_later = c["tier_dimension"] == "use_sequence" and c["tier_lower"] not in (None, "", 1, "1")
+                # a later-use price is a use_sequence tier, or a price nested under one ("6回目以降:4時間…")
+                is_later = (c["tier_dimension"] == "use_sequence" and c["tier_lower"] not in (None, "", 1, "1")) or \
+                    (c["scope_dimension"] == "use_sequence" and c["scope_lower"] not in (None, "", 1, "1"))
                 (later if is_later else first).append((lo, hi))
         m = master_by_code.get(body, {})
         firsts = [x for pair in first for x in pair]

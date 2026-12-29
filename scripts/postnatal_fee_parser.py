@@ -24,7 +24,7 @@ from __future__ import annotations
 import re
 import unicodedata
 
-PARSER_VERSION = "postnatal-fee-parser-1.1.0"
+PARSER_VERSION = "postnatal-fee-parser-1.2.0"
 
 CONTACT_PATTERNS = (
     "問い合わせ", "問合せ", "要確認", "ホームページ", "HP", "市町村が入力",
@@ -52,6 +52,13 @@ REDUCTION_NOTE_RE = re.compile(r"減免します|減額が可能|が上限|割�
 def normalize(text: str) -> str:
     text = unicodedata.normalize("NFKC", text or "")
     text = text.replace("〜", "~").replace("～", "~").replace("−", "-")
+    text = re.sub(r"\s+", " ", text).strip()
+    # clock times are labels, not amounts: 9:30 -> 9時30分
+    text = re.sub(r"(?<!\d)(\d{1,2}):(\d{2})(?!\d)", r"\1時\2分", text)
+    # eligibility notes such as "※月齢0~4まで利用可能" are not part of the price
+    text = re.sub(r"※[^※:]*?(?:月齢|生後)[^※:]*?(?:まで利用可能|利用可能|まで|未満|以下)\s*", " ", text)
+    # remaining unit-less infant ages are months: 月齢0~4 -> 月齢0か月~4か月
+    text = re.sub(r"(月齢|生後)\s*(\d+)\s*~\s*(\d+)(?!\s*(?:か月|ヶ月|歳|\d))", r"\1\2か月~\3か月", text)
     text = re.sub(r"\s+", " ", text).strip()
     text = re.sub(r"回\s*\(泊\)", "回", text)                      # 5回(泊)目 -> 5回目
     text = re.sub(r"(\d+)\s*日から\s*(\d+)\s*日", r"\1~\2日目", text)  # 6日から7日 -> 6~7日目
@@ -136,13 +143,32 @@ def classify_label(label: str) -> dict:
         return info
     if re.search(r"生後|か月|ヶ月|月齢|1歳", s) and not re.search(r"回|日目", s):
         info["tier_dimension"] = "infant_age"
-        nums = [int(x) for x in re.findall(r"(\d+)\s*(?:か月|ヶ月)", s)]
-        if "まで" in s and nums:
-            info["tier_lower"], info["tier_upper"] = 0, nums[0]
-        elif "未満" in s and nums:
-            info["tier_lower"], info["tier_upper"] = 0, nums[0] - 1
-        elif nums:
-            info["tier_lower"] = nums[0]
+        lower = upper = None
+        m = re.search(r"(\d+)\s*~\s*(\d+)\s*(?:か月|ヶ月)", s)
+        if m:
+            lower, upper = int(m.group(1)), int(m.group(2))
+        m = re.search(r"(\d+)\s*(?:か月|ヶ月)\s*児?\s*(?:から|以上|以降|~)", s)
+        if m:
+            lower = int(m.group(1))
+        m = re.search(r"(\d+)\s*(?:か月|ヶ月)\s*児?\s*(?:まで|以内|以下)", s)
+        if m:
+            upper = int(m.group(1))
+        m = re.search(r"(\d+)\s*(?:か月|ヶ月)\s*児?\s*未満", s)
+        if m:
+            upper = int(m.group(1)) - 1
+        m = re.search(r"(\d+)\s*歳\s*未満", s)
+        if m:
+            upper = 12 * int(m.group(1)) - 1
+        m = re.search(r"~\s*(\d+)\s*(?:か月|ヶ月)", s)
+        if m and upper is None and lower is None:
+            upper = int(m.group(1))
+        if upper is not None and lower is None:
+            lower = 0
+        if lower is None and upper is None:
+            nums = [int(x) for x in re.findall(r"(\d+)\s*(?:か月|ヶ月)", s)]
+            if nums:
+                lower = upper = nums[0]
+        info["tier_lower"], info["tier_upper"] = lower, upper
         info["tier_unit"] = "months"
         return info
     if re.search(r"(その後|以後)?連泊(毎|ごと)", s):
@@ -160,7 +186,7 @@ def classify_label(label: str) -> dict:
         info["tier_dimension"] = "stay_component"
         return info
     hours = re.findall(r"(\d+(?:\.\d+)?)\s*(?:時間|h|H|ｈ)", s)
-    if hours or re.search(r"半日|1日型|1日|日帰り|ショート|ロング|長時間|短時間|コース|型|基本|延長|時~|:\d\d", s):
+    if hours or re.search(r"半日|1日型|1日|日帰り|ショート|ロング|長時間|短時間|コース|型|基本|延長|時~|分~|:\d\d", s):
         info["tier_dimension"] = "duration"
         if hours:
             values = [float(h) for h in hours]
@@ -210,6 +236,7 @@ def parse_fee(text: str) -> dict:
     tokens.sort()
 
     components = []
+    current_scope = None  # classification of the latest "header:" that applies to following prices
     pending_label = ""
     pending_threshold: list[int] = []
     prev_end = 0
@@ -255,7 +282,22 @@ def parse_fee(text: str) -> dict:
                 cursor += postfix.end()
                 if TIER_HINT_RE.search(inner):
                     postfix_label = inner
-        info = classify_label(label)
+        info, scope = classify_label(label), None
+        if ":" in label:
+            head, _, sub = label.rpartition(":")
+            head_info = classify_label(head) if head.strip(" ・、,/") else None
+            current_scope = head_info if head_info and head_info["tier_dimension"] != "none" else None
+            sub_info = classify_label(sub) if sub.strip() else None
+            if sub_info and sub_info["tier_dimension"] != "none" and current_scope:
+                info = sub_info
+                if sub_info["tier_dimension"] != current_scope["tier_dimension"]:
+                    scope = current_scope
+        elif current_scope and re.match(r"^\s*[・、,/]", label):
+            # "1~5回目:4時間0円・8時間300円": the 8時間 price is still within 1~5回目
+            if info["tier_dimension"] != current_scope["tier_dimension"]:
+                scope = current_scope
+        else:
+            current_scope = None
         if re.match(r"\s*円?\s*(?:ずつ)?\s*加算", norm[end:]):
             info["amount_role"] = "add_on"
         if components and re.match(r"\s*円?\s*の?\s*(?:減額|減免|割引)", norm[end:]):
@@ -298,6 +340,11 @@ def parse_fee(text: str) -> dict:
             "price_unit": unit,
             "unit_source": unit_source,
             "segment_text": (label + " " + norm[start:cursor]).strip(),
+            "scope_dimension": scope["tier_dimension"] if scope else "",
+            "scope_label": scope["tier_label"] if scope else "",
+            "scope_lower": scope["tier_lower"] if scope else None,
+            "scope_upper": scope["tier_upper"] if scope else None,
+            "scope_unit": scope["tier_unit"] if scope else "",
         })
         pending_label = ""
         pending_threshold = []

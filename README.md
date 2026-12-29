@@ -153,7 +153,9 @@ December 2026 status (1,741 implementing bodies):
 
 Collection caches under `work/` are not tracked in Git. Rebuild with
 `python scripts/build_postnatal_program_layer.py` (and
-`scripts/merge_external_evidence.py` when the research files change).
+`scripts/merge_external_evidence.py` when the research files change); without
+the caches the build reads the committed December snapshot tables and leaves
+them unchanged.
 
 ## Western Japan taxable-household postnatal-care dataset
 

@@ -103,6 +103,31 @@ class FeeParserTests(unittest.TestCase):
         self.assertEqual(parse_fee("問7-12-3「※その他」へ記載")["components"], [])
 
 
+    def test_clock_times_and_age_notes_are_not_amounts(self):
+        r = parse_fee("9:30～19:00：4,900円 9:30～13:00：1,800円 9:30～15:30及び13:00～19:00：3,100円")
+        self.assertEqual([c["amount_min_yen"] for c in r["components"]], [4900, 1800, 3100])
+        self.assertEqual({c["tier_dimension"] for c in r["components"]}, {"duration"})
+        r = parse_fee("1日型：1500 ※月齢0～4まで利用可能 3時間型：750 2時間型：500")
+        self.assertEqual([c["amount_min_yen"] for c in r["components"]], [1500, 750, 500])
+
+    def test_header_scope_is_carried_to_nested_prices(self):
+        r = parse_fee("1～5回目：4時間0円・8時間300円 6回目以降：4時間1,400円・8時間2,000円")
+        scopes = [(c["tier_dimension"], c["scope_dimension"], c["scope_lower"]) for c in r["components"]]
+        self.assertEqual(scopes, [("duration", "use_sequence", 1), ("duration", "use_sequence", 1),
+                                  ("duration", "use_sequence", 6), ("duration", "use_sequence", 6)])
+        r = parse_fee("生後3か月まで：5回まで5,300円、6-7回は7,800円 生後4か月から1歳未満：5回まで6,300円、6-7回8,800円")
+        self.assertEqual([(c["scope_lower"], c["scope_upper"]) for c in r["components"]],
+                         [(0, 3), (0, 3), (4, 11), (4, 11)])
+
+    def test_infant_age_bounds(self):
+        from postnatal_fee_parser import classify_label
+        cases = {"（月齢）3か月以内": (0, 3), "4~5か月児": (4, 5), "6か月児以降": (6, None),
+                 "生後4か月未満": (0, 3), "生後4か月から1歳未満": (4, 11)}
+        for label, bounds in cases.items():
+            info = classify_label(label)
+            self.assertEqual((info["tier_lower"], info["tier_upper"]), bounds, label)
+
+
 class MunicipalityTests(unittest.TestCase):
     @classmethod
     def setUpClass(cls):
@@ -146,6 +171,16 @@ class OutputTests(unittest.TestCase):
         contracts = read_csv(DERIVED / "postnatal_contracts.csv")
         keys = Counter((r["resident_municipality_code"], r["provider_id"], r["birth_navi_id"]) for r in contracts)
         self.assertEqual(max(keys.values()), 1)
+
+    def test_december_snapshots_are_not_empty(self):
+        # The rebuild must never replace committed December observations with empty
+        # tables when work/ caches are absent (it falls back to these files).
+        snap = ROOT / "data" / "snapshots" / "2026"
+        for name in ("postnatal_household_relations.csv", "postnatal_household_services.csv",
+                     "postnatal_municipality_program_observations.csv"):
+            self.assertGreater(len(read_csv(snap / name)), 0, name)
+        contracts = read_csv(DERIVED / "postnatal_contracts.csv")
+        self.assertTrue(any("2026-12_contract_discovery" in r["evidence_rounds"] for r in contracts))
 
 
 if __name__ == "__main__":

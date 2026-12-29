@@ -39,6 +39,12 @@ postnatal_municipality_master      Birth Navi municipality -> implementing body
   301,000 yen and subsidy shares (うち補助額) are never stored as fees.
   The earlier `fee_max_yen` stored such thresholds for 8 rows; the new layer
   corrects this without changing the earlier table.
+* **Nested tiers.** A price under a header keeps the header's condition in
+  `scope_*` columns: in `1～5回目：4時間0円・8時間300円 6回目以降：4時間1,400円・8時間2,000円`
+  each price is a duration tier whose scope is use 1-5 or use 6+. Prices whose
+  tier or scope is a use_sequence starting after the first use are later-use
+  prices in the index. Clock times (9:30) and infant-age eligibility notes
+  (※月齢0～4まで利用可能) are labels, never amounts.
 * **Missing is not zero.** `ー`, contact-required text and pages without
   details produce no fee component. 0 yen is a valid free service.
 * **Manual review.** Texts the rules cannot resolve are decomposed by hand in
@@ -102,12 +108,12 @@ sequential with at least 0.7 s between starts and stop on HTTP 429/503.
 | Contracts (of which found by discovery) | 13,222 (8,622) |
 | Contracts with provider in another municipality of the prefecture | 9,339 |
 | Household-type observations (relation rows) | 34,333 |
-| Fee components | 59,905 |
+| Fee components | 59,887 |
 | Fee index rows (single_level / includes_tiers / no_amount) | 10,913 (9,800 / 485 / 615) |
 
 Requests: 9,109 household requests for annual relations, 76,937 discovery
 probes and 17,244 household requests for discovered contracts, all on canonical
-facility pages. The parser (version 1.1.0) resolves every distinct fee text
+facility pages. The parser (version 1.2.0) resolves every distinct fee text
 except those listed in the manual table; 11 texts whose amounts are not
 distinguished on the page are kept as `unspecified_alternatives`.
 
@@ -115,6 +121,15 @@ Limitations: contracts across prefecture borders were not probed; provider
 listings without a public address (1,262 contracts) have unknown location;
 Birth Navi shows municipal blocks only when the municipality has registered its
 program, so 25 bodies with contracts but no block were researched externally.
+
+## Rebuilding
+
+`python scripts/build_postnatal_program_layer.py` reads the December
+observations from `work/postnatal_household_cache/` when it exists. Without the
+cache (a fresh checkout, or `--from-snapshots`), it reads the committed
+`postnatal_household_relations.csv`, `postnatal_household_services.csv` and
+`postnatal_municipality_program_observations.csv` instead and does not rewrite
+them; both routes produce identical derived tables.
 
 ## External evidence
 

@@ -52,3 +52,7 @@
 "5回分：1,500円 2回分：4,000円",2,unspecified_alternatives,2回分,,,,4000,4000,unspecified,fee,as_displayed,ambiguous,「5回分」「2回分」の意味（回数券・回数ごとの単価など）が表示されていない
 "8,000円 沐浴除く：4,500円",1,service_option,基本（沐浴含む）,,,,8000,8000,unspecified,fee,as_displayed,resolved,先頭の金額は沐浴を含む基本料金と解釈
 "8,000円 沐浴除く：4,500円",2,service_option,沐浴除く,,,,4500,4500,unspecified,fee,as_displayed,resolved,先頭の金額は沐浴を含む基本料金と解釈
+３時間 １５０円 ２時間 １００円 多胎児の受れ入れに係る加算金額 ３時間 ４０円 ２時間 ３０円,1,duration,3時間,3,3,hours,150,150,unspecified,fee,as_displayed,resolved,多胎児加算は別枠
+３時間 １５０円 ２時間 １００円 多胎児の受れ入れに係る加算金額 ３時間 ４０円 ２時間 ３０円,2,duration,2時間,2,2,hours,100,100,unspecified,fee,as_displayed,resolved,多胎児加算は別枠
+３時間 １５０円 ２時間 １００円 多胎児の受れ入れに係る加算金額 ３時間 ４０円 ２時間 ３０円,3,duration,多胎児加算 3時間,3,3,hours,40,40,unspecified,add_on,as_displayed,resolved,多胎児の受け入れに係る加算
+３時間 １５０円 ２時間 １００円 多胎児の受れ入れに係る加算金額 ３時間 ４０円 ２時間 ３０円,4,duration,多胎児加算 2時間,2,2,hours,30,30,unspecified,add_on,as_displayed,resolved,多胎児の受け入れに係る加算
