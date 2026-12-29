@@ -120,6 +120,41 @@ narrower analysis of providers physically located in the resident
 municipality, use the 2,113 rows with `same_municipality_flag = 1` and report
 the 4,101 rows whose provider municipality is unknown.
 
+## Postnatal-care program layer (municipality-centred)
+
+産後ケア事業 is run by municipalities: the municipality sets eligibility, the
+number of uses and the user charge, and contracts providers. The tables below
+are keyed on the **implementing body** (designated-city wards rolled up to the
+city; 1,741 bodies) and add structure to the fee and contract information. The
+earlier tables are unchanged. See
+[docs/postnatal_program_model.md](docs/postnatal_program_model.md).
+
+| Research purpose | Recommended file | Unit of analysis | Interpretation |
+|---|---|---|---|
+| Program implementation status | `data/derived/2026/postnatal_program_status.csv` | One implementing body | `program_status` combines Birth Navi and official external evidence; `unknown` is not evidence of absence. |
+| Compare user charges between municipalities | `data/derived/2026/postnatal_municipality_fee_index.csv` | Implementing body × care type × household type | First-use and later-use charges using comparable units only; tier flags and `comparability_note` describe what was summarised. |
+| Analyse every price in a fee text | `data/derived/2026/postnatal_fee_components.csv` | One price component | Use-sequence, duration, income, infant-age and option tiers; unit; before/after reduction. Thresholds and subsidy shares are not fees. |
+| Municipality–provider networks and cross-boundary use | `data/derived/2026/postnatal_contracts.csv` | Implementing body × provider listing | Includes contracts found by probing standard facilities against other municipalities; provider location derived from the public address. |
+| Conditions of each service option | `data/derived/2026/postnatal_service_attributes.csv` | One displayed service option | Maximum days, infant age, multiple-birth and sibling acceptance and extra fees, included items, eligibility. |
+| Join municipality codes | `data/derived/2026/postnatal_municipality_master.csv` | One Birth Navi municipality code | Six-digit local-government code and implementing body. |
+| Non-taxable and welfare households, municipal program details | `data/snapshots/2026/postnatal_household_*.csv`, `postnatal_municipality_program_observations.csv` | As observed in December 2026 | Collected from canonical facility pages only; `/api/` paths are not requested. |
+| Facility data refreshed in December 2026 (prenatal checkups, delivery, rooms, etc.) | `data/snapshots/2026/refresh_202612/*.csv` | Same tables as the October snapshot | Only the 4,593 listings visited during December collection; the October snapshot stays the annual record. |
+
+December 2026 status (1,741 implementing bodies):
+
+* `implemented_confirmed` 1,701 (1,474 from Birth Navi, 227 from official external sources),
+  `not_implemented_confirmed` 5, `absent_from_official_list` 3, `unknown` 32.
+* 13,222 municipality–provider contracts, 8,622 of them found by probing standard
+  facilities against other municipalities in the same prefecture; 9,339 contracts
+  link a body to a provider located in another municipality.
+* Median first-use charge for 住民税課税世帯 (body level): short stay 3,500 yen,
+  individual day care 1,200 yen, group day care 500 yen, outreach 500 yen; the
+  median for 非課税 and 生活保護 households is 0 yen for every care type.
+
+Collection caches under `work/` are not tracked in Git. Rebuild with
+`python scripts/build_postnatal_program_layer.py` (and
+`scripts/merge_external_evidence.py` when the research files change).
+
 ## Western Japan taxable-household postnatal-care dataset
 
 The 2026 Western Japan dataset extends the validated Nara pilot to 23
