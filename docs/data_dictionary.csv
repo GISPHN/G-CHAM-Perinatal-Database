@@ -168,3 +168,29 @@ nationwide_postnatal_taxable_fees,same_municipality_flag,Whether provider locati
 nationwide_municipality_postnatal_taxable_summary,source_relation_status,Whether a municipality has a relation in the 2026 source table,relation_present; no_relation_in_2026_snapshot,No relation is not evidence that the municipality lacks a program
 nationwide_municipality_postnatal_taxable_summary,cost_collection_status,Availability of collected service-level cost rows,service_rows_collected; no_service_details_displayed; source_page_not_found; no_relation_in_2026_snapshot,Do not infer zero fee from a missing category
 nationwide_postnatal_taxable_service_discrepancies,discrepancy_status,Comparison between annual snapshot codes and UI-observed codes,match; snapshot_ui_difference,Does not determine which observation is erroneous
+postnatal_municipality_master,birthnavi_municipality_code,"Municipality code used by Birth Navi (5 digits, without check digit)",,
+postnatal_municipality_master,lg_code,Local-government code with JIS X 0402 check digit,6 digits,
+postnatal_municipality_master,unit_type,Administrative unit,municipality; tokyo_special_ward; designated_city_ward,Wards of designated cities are not implementing bodies
+postnatal_municipality_master,implementing_body_code,Municipality that runs the postnatal-care program (wards rolled up to the designated city),5 digits,Use this key to join program-level tables
+postnatal_contracts,provider_location_relation,Provider location relative to the implementing body,same_municipality; other_municipality_same_prefecture; other_prefecture; unknown,Location derived from the public address by municipality-name prefix match; unknown when no public address
+postnatal_contracts,evidence_rounds,Observations supporting the municipality-provider contract,2026-10_annual_snapshot; 2026-10_taxable; 2026-12_households; 2026-12_contract_discovery,contract_discovery = facility page probed for a municipality not in the annual relation table
+postnatal_fee_components,tier_dimension,What distinguishes the price component,none; use_sequence; duration; income; infant_age; service_option; user_category; stay_component; unspecified_alternatives,use_sequence = Nth use (e.g. 1–5回目 / 6回目以降); user_category = 当院出産/他院出産, 里帰り and similar
+postnatal_fee_components,tier_lower / tier_upper,Lower/upper bound of the tier,number or blank,"Unit given by tier_unit (use_number, day_number, night_number, hours, months, municipal_tax_income_levy_yen)"
+postnatal_fee_components,amount_role,Meaning of the amount,fee; add_on; subsidy_share; reduction_policy_note,Only fee rows are user charges; thresholds are never stored as amounts
+postnatal_fee_components,amount_basis,Reduction status shown in the text,as_displayed; before_reduction; after_reduction,as_displayed means the text did not say whether reductions were applied
+postnatal_fee_components,price_unit,Unit stated for the amount,unspecified; per_use; per_day; per_night; per_stay_1n2d; per_hour; per_30min; per_half_day; per_meal,unspecified = Birth Navi showed only an amount
+postnatal_fee_components,fee_parse_status,Parse result for the whole fee text,single_amount; single_amount_with_reduction; tiered; range; not_stated; contact_required; no_amount_text; manual_parse; ambiguous_manual; needs_review,Missing and contact-required fees have no component rows; they are never zero
+postnatal_municipality_fee_index,first_use_fee_min_yen / first_use_fee_max_yen,Lowest/highest user charge for a first use among comparable components,yen,Comparable = unit unspecified/per_use/per_day/per_night; before-reduction prices excluded when an after-reduction price is shown
+postnatal_municipality_fee_index,later_use_fee_min_yen / later_use_fee_max_yen,Charge for later uses where use-sequence tiers exist (e.g. 6回目以降),yen,
+postnatal_municipality_fee_index,comparability_note,How to treat the index row,single_level; includes_tiers; first_use_not_shown; no_amount,
+postnatal_program_status,program_status,Program implementation status of the implementing body,implemented_confirmed; listed_without_details; not_implemented_confirmed; unknown,unknown is not evidence of absence
+postnatal_program_status,program_status_basis,Source of program_status,birth_navi; external_source; blank,
+postnatal_municipality_program_observations,is_conducted,Birth Navi municipality flag isConducted,1; 0; blank,Municipality-level block returned with a facility page
+postnatal_municipality_program_observations,max_available_days_text,Municipal text on cumulative use limits,text,
+postnatal_service_attributes,max_available_days,Maximum days per care type set by the municipality,integer or blank,Parsed from max_use_text
+postnatal_service_attributes,includes_*,Item included in the displayed fee,1; 0; blank,Blank for outreach type or when not displayed
+postnatal_program_external_evidence,evidence_status,Status found in official municipal/prefectural sources,implemented; not_implemented; unknown,Collected 2026-12 for implementing bodies without Birth Navi information
+postnatal_program_external_evidence,evidence_strength,Kind of evidence behind evidence_status,official_list; municipal_page; secondary_document; absent_from_official_list,secondary_document = plans, council minutes, budget statements, brochures or indirect contract records
+postnatal_program_external_evidence,evidence_url_standard_gov_domain,Whether the URL host follows lg.jp/go.jp/pref./city./town./vill. patterns,1; 0,Many small municipalities use their own domains; 0 is not by itself a quality problem
+postnatal_program_external_evidence,research_group,Research batch that produced the row,1-7,Batches 1-6 cover bodies with no Birth Navi relation as of 2026-12-29; batch 7 covers bodies with Birth Navi contracts but no municipal program block
+postnatal_municipality_fee_index,has_user_category_tiers,Whether any fee varies by user category (birth at the same facility or elsewhere, 里帰り),1; 0,

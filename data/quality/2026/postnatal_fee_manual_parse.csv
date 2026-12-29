@@ -1,0 +1,54 @@
+﻿fee_text,component_index,tier_dimension,tier_label,tier_lower,tier_upper,tier_unit,amount_min_yen,amount_max_yen,price_unit,amount_role,amount_basis,review_decision,review_note
+"0円 ロングコース（4時間）：1,500円 ロングコース（6時間）：2,000円",1,duration,ショート（表示なし）,,,hours,0,0,unspecified,fee,as_displayed,resolved,先頭の0円は基本（ロング以外）コースと解釈
+"0円 ロングコース（4時間）：1,500円 ロングコース（6時間）：2,000円",2,duration,ロングコース（4時間）,4,4,hours,1500,1500,unspecified,fee,as_displayed,resolved,先頭の0円は基本（ロング以外）コースと解釈
+"0円 ロングコース（4時間）：1,500円 ロングコース（6時間）：2,000円",3,duration,ロングコース（6時間）,6,6,hours,2000,2000,unspecified,fee,as_displayed,resolved,先頭の0円は基本（ロング以外）コースと解釈
+"500円（６・７回目は3,000円）",1,use_sequence,1～5回目,1,5,use_number,500,500,unspecified,fee,as_displayed,resolved,6・7回目以外を1～5回目と解釈
+"500円（６・７回目は3,000円）",2,use_sequence,6・7回目,6,7,use_number,3000,3000,unspecified,fee,as_displayed,resolved,6・7回目以外を1～5回目と解釈
+"7,000円/12,000円",1,unspecified_alternatives,"7,000円",,,,7000,7000,unspecified,fee,as_displayed,ambiguous,2つの金額の区別が表示されていない
+"7,000円/12,000円",2,unspecified_alternatives,"12,000円",,,,12000,12000,unspecified,fee,as_displayed,ambiguous,2つの金額の区別が表示されていない
+"3,500円/1,700円",1,unspecified_alternatives,"3,500円",,,,3500,3500,unspecified,fee,as_displayed,ambiguous,2つの金額の区別が表示されていない
+"3,500円/1,700円",2,unspecified_alternatives,"1,700円",,,,1700,1700,unspecified,fee,as_displayed,ambiguous,2つの金額の区別が表示されていない
+2時未満130円、2時間以上380円,1,duration,2時間未満,,2,hours,130,130,unspecified,fee,as_displayed,resolved,「2時未満」は2時間未満の誤記と解釈
+2時未満130円、2時間以上380円,2,duration,2時間以上,2,,hours,380,380,unspecified,fee,as_displayed,resolved,「2時未満」は2時間未満の誤記と解釈
+"・2,500円/回 ・利用種別（短期入所型、通所型、居宅訪問型）や利用事業者を問わず、合計５回（泊）まで１回（泊）あたり2,500円の減額が可能",1,none,,,,,2500,2500,per_use,fee,before_reduction,resolved,2つ目は減額制度の説明（料金ではない）
+"・2,500円/回 ・利用種別（短期入所型、通所型、居宅訪問型）や利用事業者を問わず、合計５回（泊）まで１回（泊）あたり2,500円の減額が可能",2,use_sequence,"合計5回まで1回あたり2,500円減額",1,5,use_number,2500,2500,per_use,reduction_policy_note,as_displayed,resolved,2つ目は減額制度の説明（料金ではない）
+通算5目まで500円。通算6回以上1000円,1,use_sequence,通算5回目まで,1,5,use_number,500,500,unspecified,fee,as_displayed,resolved,「5目」は5回目の誤記と解釈
+通算5目まで500円。通算6回以上1000円,2,use_sequence,通算6回以上,6,,use_number,1000,1000,unspecified,fee,as_displayed,resolved,「5目」は5回目の誤記と解釈
+"0円（1子につき5回までの2,500円割引適用後の利用料）",1,use_sequence,1～5回目（割引適用後）,1,5,use_number,0,0,unspecified,fee,after_reduction,resolved,6回目以降の料金は表示なし
+"0円（1子につき5回までの2,500円割引適用後の利用料）",2,use_sequence,"1子につき5回まで2,500円割引",1,5,use_number,2500,2500,unspecified,reduction_policy_note,as_displayed,resolved,6回目以降の料金は表示なし
+500円 2時間未満：0円 2回目まで：0円,1,none,基本,,,,500,500,unspecified,fee,as_displayed,resolved,条件付き無料（2時間未満または2回目まで）と解釈
+500円 2時間未満：0円 2回目まで：0円,2,duration,2時間未満,,2,hours,0,0,unspecified,fee,as_displayed,resolved,条件付き無料（2時間未満または2回目まで）と解釈
+500円 2時間未満：0円 2回目まで：0円,3,use_sequence,2回目まで,1,2,use_number,0,0,unspecified,fee,as_displayed,resolved,条件付き無料（2時間未満または2回目まで）と解釈
+"1,000円 2時間未満：0円 2回目まで：0円",1,none,基本,,,,1000,1000,unspecified,fee,as_displayed,resolved,条件付き無料（2時間未満または2回目まで）と解釈
+"1,000円 2時間未満：0円 2回目まで：0円",2,duration,2時間未満,,2,hours,0,0,unspecified,fee,as_displayed,resolved,条件付き無料（2時間未満または2回目まで）と解釈
+"1,000円 2時間未満：0円 2回目まで：0円",3,use_sequence,2回目まで,1,2,use_number,0,0,unspecified,fee,as_displayed,resolved,条件付き無料（2時間未満または2回目まで）と解釈
+"(7時間)1,750円 (2時間)1,000円",1,duration,7時間,7,7,hours,1750,1750,unspecified,fee,as_displayed,resolved,
+"(7時間)1,750円 (2時間)1,000円",2,duration,2時間,2,2,hours,1000,1000,unspecified,fee,as_displayed,resolved,
+1200円（５回目まで。６日目以降は3700円）,1,use_sequence,5回目まで,1,5,use_number,1200,1200,unspecified,fee,as_displayed,resolved,
+1200円（５回目まで。６日目以降は3700円）,2,use_sequence,6日目以降,6,,day_number,3700,3700,unspecified,fee,as_displayed,resolved,
+"5回分：0円 2回分：1,000～2,000円",1,use_sequence,最初の5回分,1,5,use_number,0,0,unspecified,fee,as_displayed,resolved,回数分を通算順と解釈
+"5回分：0円 2回分：1,000～2,000円",2,use_sequence,続く2回分,6,7,use_number,1000,2000,unspecified,fee,as_displayed,resolved,回数分を通算順と解釈
+"5回分：0円 2回分：1,000円",1,use_sequence,最初の5回分,1,5,use_number,0,0,unspecified,fee,as_displayed,resolved,回数分を通算順と解釈
+"5回分：0円 2回分：1,000円",2,use_sequence,続く2回分,6,7,use_number,1000,1000,unspecified,fee,as_displayed,resolved,回数分を通算順と解釈
+"0円（但し、5回目まで。6,7回目は1,300円/1回）",1,use_sequence,5回目まで,1,5,use_number,0,0,unspecified,fee,as_displayed,resolved,
+"0円（但し、5回目まで。6,7回目は1,300円/1回）",2,use_sequence,"6,7回目",6,7,use_number,1300,1300,per_use,fee,as_displayed,resolved,
+0、1000,1,unspecified_alternatives,0,,,,0,0,unspecified,fee,as_displayed,ambiguous,2つの金額の区別が表示されていない
+0、1000,2,unspecified_alternatives,1000,,,,1000,1000,unspecified,fee,as_displayed,ambiguous,2つの金額の区別が表示されていない
+"1,750円/850円",1,unspecified_alternatives,"1,750円",,,,1750,1750,unspecified,fee,as_displayed,ambiguous,2つの金額の区別が表示されていない
+"1,750円/850円",2,unspecified_alternatives,850円,,,,850,850,unspecified,fee,as_displayed,ambiguous,2つの金額の区別が表示されていない
+2750・1700,1,unspecified_alternatives,2750,,,,2750,2750,unspecified,fee,as_displayed,ambiguous,2つの金額の区別が表示されていない
+2750・1700,2,unspecified_alternatives,1700,,,,1700,1700,unspecified,fee,as_displayed,ambiguous,2つの金額の区別が表示されていない
+3000・2000,1,unspecified_alternatives,3000,,,,3000,3000,unspecified,fee,as_displayed,ambiguous,2つの金額の区別が表示されていない
+3000・2000,2,unspecified_alternatives,2000,,,,2000,2000,unspecified,fee,as_displayed,ambiguous,2つの金額の区別が表示されていない
+"0円、1,000円",1,unspecified_alternatives,0円,,,,0,0,unspecified,fee,as_displayed,ambiguous,2つの金額の区別が表示されていない
+"0円、1,000円",2,unspecified_alternatives,"1,000円",,,,1000,1000,unspecified,fee,as_displayed,ambiguous,2つの金額の区別が表示されていない
+"3,000円、 5,000円",1,unspecified_alternatives,"3,000円",,,,3000,3000,unspecified,fee,as_displayed,ambiguous,2つの金額の区別が表示されていない
+"3,000円、 5,000円",2,unspecified_alternatives,"5,000円",,,,5000,5000,unspecified,fee,as_displayed,ambiguous,2つの金額の区別が表示されていない
+"3,500円/6,000円",1,unspecified_alternatives,"3,500円",,,,3500,3500,unspecified,fee,as_displayed,ambiguous,2つの金額の区別が表示されていない
+"3,500円/6,000円",2,unspecified_alternatives,"6,000円",,,,6000,6000,unspecified,fee,as_displayed,ambiguous,2つの金額の区別が表示されていない
+1000円/500円,1,unspecified_alternatives,1000円,,,,1000,1000,unspecified,fee,as_displayed,ambiguous,2つの金額の区別が表示されていない
+1000円/500円,2,unspecified_alternatives,500円,,,,500,500,unspecified,fee,as_displayed,ambiguous,2つの金額の区別が表示されていない
+"5回分：1,500円 2回分：4,000円",1,unspecified_alternatives,5回分,,,,1500,1500,unspecified,fee,as_displayed,ambiguous,「5回分」「2回分」の意味（回数券・回数ごとの単価など）が表示されていない
+"5回分：1,500円 2回分：4,000円",2,unspecified_alternatives,2回分,,,,4000,4000,unspecified,fee,as_displayed,ambiguous,「5回分」「2回分」の意味（回数券・回数ごとの単価など）が表示されていない
+"8,000円 沐浴除く：4,500円",1,service_option,基本（沐浴含む）,,,,8000,8000,unspecified,fee,as_displayed,resolved,先頭の金額は沐浴を含む基本料金と解釈
+"8,000円 沐浴除く：4,500円",2,service_option,沐浴除く,,,,4500,4500,unspecified,fee,as_displayed,resolved,先頭の金額は沐浴を含む基本料金と解釈
