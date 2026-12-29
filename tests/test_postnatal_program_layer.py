@@ -119,6 +119,15 @@ class FeeParserTests(unittest.TestCase):
         self.assertEqual([(c["scope_lower"], c["scope_upper"]) for c in r["components"]],
                          [(0, 3), (0, 3), (4, 11), (4, 11)])
 
+    def test_income_bounds_survive_in_scope(self):
+        r = parse_fee("市町村民税の所得割課税額301,000円以上：1泊2日19,800円・2泊目以降9,900円/泊 "
+                      "市町村民税の所得割課税額48,600円以上301,000円未満：1泊2日13,200円・2泊目以降6,600円/泊 "
+                      "市町村民税の所得割課税額48,600円未満：1泊2日6,600円・2泊目以降3,300円/泊")
+        bounds = [(c["scope_dimension"], c["scope_lower"], c["scope_upper"]) for c in r["components"]]
+        self.assertEqual(bounds, [("income", 301000, None)] * 2 + [("income", 48600, 301000)] * 2
+                         + [("income", None, 48600)] * 2)
+        self.assertNotIn(301000, [c["amount_min_yen"] for c in r["components"]])
+
     def test_infant_age_bounds(self):
         from postnatal_fee_parser import classify_label
         cases = {"（月齢）3か月以内": (0, 3), "4~5か月児": (4, 5), "6か月児以降": (6, None),

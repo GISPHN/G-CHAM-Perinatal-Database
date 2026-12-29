@@ -323,14 +323,18 @@ def parse_fee(text: str) -> dict:
             info["amount_role"] = role_override
         if unit == "unspecified" and postfix_label:
             unit, unit_source = classify_unit("", postfix_label)
-        if pending_threshold and info["tier_dimension"] == "income":
+        # Income thresholds belong to the income tier, whether it is the price's own
+        # tier or the header scope ("所得割301,000円以上：1泊2日19,800円・2泊目以降…").
+        income_target = info if info["tier_dimension"] == "income" else (
+            scope if scope and scope["tier_dimension"] == "income" else None)
+        if pending_threshold and income_target is not None:
             thresholds = sorted(pending_threshold)
             if "未満" in label and "以上" in label and len(thresholds) >= 2:
-                info["tier_lower"], info["tier_upper"] = thresholds[0], thresholds[-1]
+                income_target["tier_lower"], income_target["tier_upper"] = thresholds[0], thresholds[-1]
             elif "以上" in label:
-                info["tier_lower"] = thresholds[-1]
+                income_target["tier_lower"] = thresholds[-1]
             elif "未満" in label:
-                info["tier_upper"] = thresholds[-1]
+                income_target["tier_upper"] = thresholds[-1]
         components.append({
             **info,
             "amount_min_yen": lo,
