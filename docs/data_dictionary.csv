@@ -194,3 +194,8 @@ postnatal_program_external_evidence,evidence_strength,Kind of evidence behind ev
 postnatal_program_external_evidence,evidence_url_standard_gov_domain,Whether the URL host follows lg.jp/go.jp/pref./city./town./vill. patterns,1; 0,Many small municipalities use their own domains; 0 is not by itself a quality problem
 postnatal_program_external_evidence,research_group,Research batch that produced the row,1-7,Batches 1-6 cover bodies with no Birth Navi relation as of 2026-12-29; batch 7 covers bodies with Birth Navi contracts but no municipal program block
 postnatal_municipality_fee_index,has_user_category_tiers,Whether any fee varies by user category (birth at the same facility or elsewhere, 里帰り),1; 0,
+postnatal_fee_components,scope_dimension,Tier of an enclosing header that applies to the price,blank or a tier_dimension value,e.g. "6回目以降:4時間1,400円" -> tier_dimension duration, scope_dimension use_sequence
+postnatal_fee_components,scope_label,Label of the enclosing header,Text,
+postnatal_fee_components,scope_lower,Lower bound of the enclosing tier,Integer or blank,
+postnatal_fee_components,scope_upper,Upper bound of the enclosing tier,Integer or blank,
+postnatal_fee_components,scope_unit,Unit of the enclosing tier bounds,Text,
