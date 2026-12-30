@@ -17,6 +17,9 @@ from urllib.error import HTTPError, URLError
 from urllib.parse import urlparse
 from urllib.request import Request, urlopen
 
+sys.path.insert(0, str(Path(__file__).resolve().parent))
+from birth_navi_access import assert_allowed_url  # noqa: E402
+
 BASE = "https://birth-navi.mhlw.go.jp"
 DEFAULT_SITEMAP = BASE + "/sitemap.xml"
 FACILITY_RE = re.compile(r"^https://birth-navi\.mhlw\.go\.jp/facilities/(\d+)$")
@@ -32,7 +35,7 @@ def user_agent(contact: str) -> str:
     return f"G-CHAM-Perinatal-Database/{VERSION} (+https://github.com/GISPHN/G-CHAM-Perinatal-Database; contact={contact})"
 
 def fetch(url: str, contact: str, timeout: float) -> tuple[bytes, dict]:
-    req = Request(url, headers={
+    req = Request(assert_allowed_url(url), headers={
         "User-Agent": user_agent(contact),
         "Accept": "application/xml,text/xml,text/plain,*/*;q=0.5",
         "Accept-Encoding": "gzip",

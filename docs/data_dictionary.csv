@@ -199,3 +199,7 @@ postnatal_fee_components,scope_label,Label of the enclosing header,Text,
 postnatal_fee_components,scope_lower,Lower bound of the enclosing tier,Integer or blank,
 postnatal_fee_components,scope_upper,Upper bound of the enclosing tier,Integer or blank,
 postnatal_fee_components,scope_unit,Unit of the enclosing tier bounds,Text,
+birth_navi_municipalities,resident_prefecture_code,Two-digit prefecture code,01-47,Reference catalog in data/reference/2026; read by build_western_japan_postnatal_taxable.py instead of the disallowed /api/ municipality list
+birth_navi_municipalities,resident_prefecture_name,Prefecture name,Text,
+birth_navi_municipalities,resident_municipality_code,Birth Navi municipality code (five-digit local-government code without check digit; designated-city wards listed separately),Five digits,
+birth_navi_municipalities,resident_municipality_name,Municipality or ward name as displayed in Birth Navi,Text,

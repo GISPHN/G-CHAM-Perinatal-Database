@@ -193,6 +193,20 @@ of `same_municipality_flag`. For the narrower question of providers physically
 located in the resident municipality, select only `same_municipality_flag = 1`
 and report the number excluded because provider location was unknown.
 
+### Municipality catalog
+
+Birth Navi's robots.txt disallows `/api/`, and the site serves its list of
+resident municipalities only there. The collectors therefore never request it:
+`scripts/build_western_japan_postnatal_taxable.py` reads the municipalities in
+scope from `data/reference/2026/birth_navi_municipalities.csv` (1,912 Birth Navi
+municipality codes, including designated-city wards, as used in the 2026
+summaries; override with `--municipality-catalog`). Every Birth Navi request
+URL is checked by `scripts/birth_navi_access.py`, which refuses `/api/` before
+any network access. For a later year, prepare a new catalog with the same four
+columns from an official code list (e.g. the MIC 全国地方公共団体コード, with
+designated-city wards) and keep the codes as five digits without the check
+digit.
+
 ### Coordinate selection for spatial analysis
 
 For provider level spatial analysis, use `data/derived/2026/providers.csv`. For listing level spatial analysis, use `data/quality/2026/facilities_final_coordinates.csv` and the `final_latitude` and `final_longitude` columns.

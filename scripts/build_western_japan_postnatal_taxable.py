@@ -14,6 +14,12 @@ The collector requests the public Birth Navi facility page with the same
 resident municipality and household selections used by the browser form. It
 decodes the React Router loader payload, keeps a restartable local cache, and
 then produces source, derived, municipality-summary, and discrepancy tables.
+
+Birth Navi's robots.txt disallows ``/api/``. The list of resident
+municipalities therefore comes from a local reference file
+(``data/reference/2026/birth_navi_municipalities.csv`` by default, see
+``--municipality-catalog``), not from the site's municipality API, and every
+request URL is checked by ``birth_navi_access.assert_allowed_url``.
 """
 from __future__ import annotations
 
@@ -34,11 +40,13 @@ from datetime import datetime, timezone
 from pathlib import Path
 from zoneinfo import ZoneInfo
 
+from birth_navi_access import assert_allowed_url
 from build_nara_postnatal_taxable import normalize_fee, provider_locations
 
 
 BASE_URL = "https://birth-navi.mhlw.go.jp"
-COLLECTOR_VERSION = "postnatal-taxable-loader-1.1.0"
+COLLECTOR_VERSION = "postnatal-taxable-loader-1.2.0"
+DEFAULT_MUNICIPALITY_CATALOG = Path("data/reference/2026/birth_navi_municipalities.csv")
 HOUSEHOLD_TYPE_CODE = "1"
 HOUSEHOLD_TYPE_NAME = "住民税課税世帯"
 
@@ -245,28 +253,6 @@ class RequestStartLimiter:
             time.sleep(delay)
 
 
-def fetch_json(url: str, limiter: RequestStartLimiter, retries: int = 4) -> dict:
-    headers = {
-        "Accept": "application/json",
-        "Content-Type": "application/json",
-        "User-Agent": (
-            "G-CHAM-Perinatal-Database/2026 "
-            "(public research collector; sequential rate limited access)"
-        ),
-    }
-    for attempt in range(retries):
-        limiter.wait()
-        try:
-            request = urllib.request.Request(url, headers=headers)
-            with urllib.request.urlopen(request, timeout=60) as response:
-                return json.load(response)
-        except (urllib.error.URLError, TimeoutError, json.JSONDecodeError):
-            if attempt + 1 == retries:
-                raise
-            time.sleep(2 ** attempt)
-    raise AssertionError("unreachable")
-
-
 def fetch_relation_page(
     relation: dict[str, str], limiter: RequestStartLimiter, retries: int = 4
 ) -> dict:
@@ -275,7 +261,7 @@ def fetch_relation_page(
         "household_type": HOUSEHOLD_TYPE_CODE,
     })
     source_url = f"{BASE_URL}/facilities/{relation['birth_navi_id']}"
-    url = f"{source_url}?{query}"
+    url = assert_allowed_url(f"{source_url}?{query}")
     headers = {
         "Accept": "text/html",
         "User-Agent": (
@@ -377,54 +363,47 @@ def collect_relations(
         raise RuntimeError(f"{len(errors)} relation requests failed; rerun to resume")
 
 
-def collect_municipality_catalog(
-    prefecture_codes: list[str], cache_file: Path,
-    interval_seconds: float, force: bool,
+def load_municipality_catalog(
+    catalog_path: Path, prefecture_codes: list[str],
 ) -> list[dict[str, str]]:
-    if cache_file.exists() and not force:
-        return json.loads(cache_file.read_text(encoding="utf-8"))["municipalities"]
-    limiter = RequestStartLimiter(interval_seconds)
+    """Read resident municipalities for the scope from a local reference CSV.
 
-    def fetch_prefecture(code: str) -> dict:
-        query = urllib.parse.urlencode({"prefectureIds": int(code)})
-        return fetch_json(
-            f"{BASE_URL}/api/municipalities.json?{query}", limiter
+    The file needs resident_prefecture_code, resident_prefecture_name,
+    resident_municipality_code and resident_municipality_name. No request is
+    made: Birth Navi serves its municipality list only under /api/, which
+    robots.txt disallows.
+    """
+    if not catalog_path.exists():
+        raise FileNotFoundError(
+            f"Municipality catalog not found: {catalog_path}. Provide one with "
+            "--municipality-catalog (see README, 'Municipality catalog')."
         )
-
-    responses = []
-    with ThreadPoolExecutor(max_workers=min(6, len(prefecture_codes))) as executor:
-        futures = {
-            executor.submit(fetch_prefecture, code): code
-            for code in prefecture_codes
-        }
-        for future in as_completed(futures):
-            responses.append((futures[future], future.result()))
+    required = ("resident_prefecture_code", "resident_prefecture_name",
+                "resident_municipality_code", "resident_municipality_name")
+    rows = read_csv(catalog_path)
+    if rows and any(column not in rows[0] for column in required):
+        raise ValueError(f"{catalog_path} must have columns: {', '.join(required)}")
+    allowed = set(prefecture_codes)
     municipalities = []
-    for requested_code, data in responses:
-        returned = data.get("prefectures", [])
-        if len(returned) != 1:
-            raise ValueError(
-                f"Unexpected municipality response for prefecture {requested_code}"
-            )
-        prefecture = returned[0]
-        returned_code = str(prefecture["id"]).zfill(2)
-        if returned_code != requested_code:
-            raise ValueError(
-                f"Requested prefecture {requested_code}, received {returned_code}"
-            )
-        for municipality in prefecture.get("municipalities", []):
+    for row in rows:
+        prefecture = row["resident_prefecture_code"].zfill(2)
+        code = row["resident_municipality_code"].zfill(5)
+        if not re.fullmatch(r"\d{5}", code) or code[:2] != prefecture:
+            raise ValueError(f"Invalid municipality code {code!r} in {catalog_path}")
+        if prefecture in allowed:
             municipalities.append({
-                "resident_prefecture_code": returned_code,
-                "resident_prefecture_name": prefecture["name"],
-                "resident_municipality_code": str(municipality["code"]),
-                "resident_municipality_name": municipality["name"],
+                "resident_prefecture_code": prefecture,
+                "resident_prefecture_name": row["resident_prefecture_name"],
+                "resident_municipality_code": code,
+                "resident_municipality_name": row["resident_municipality_name"],
             })
+    codes = [m["resident_municipality_code"] for m in municipalities]
+    if len(codes) != len(set(codes)):
+        raise ValueError(f"Duplicate municipality codes in {catalog_path}")
+    missing = sorted(allowed - {m["resident_prefecture_code"] for m in municipalities})
+    if missing:
+        raise ValueError(f"{catalog_path} has no municipalities for prefectures {missing}")
     municipalities.sort(key=lambda row: row["resident_municipality_code"])
-    write_json_atomic(cache_file, {
-        "retrieved_at_utc": datetime.now(timezone.utc).isoformat(),
-        "prefecture_codes": prefecture_codes,
-        "municipalities": municipalities,
-    })
     return municipalities
 
 
@@ -806,6 +785,10 @@ def main() -> int:
         "--output-prefix", default="western_japan",
         help="Prefix for the five generated CSV files",
     )
+    parser.add_argument(
+        "--municipality-catalog", type=Path, default=DEFAULT_MUNICIPALITY_CATALOG,
+        help="CSV of resident municipalities (relative paths are under --root)",
+    )
     parser.add_argument("--workers", type=int, default=6)
     parser.add_argument("--request-start-interval", type=float, default=0.25)
     parser.add_argument("--force", action="store_true")
@@ -823,26 +806,16 @@ def main() -> int:
     prefecture_codes = parse_prefecture_codes(args.prefecture_codes)
     if not re.fullmatch(r"[a-z0-9_]+", args.output_prefix):
         parser.error("--output-prefix must contain only lowercase letters, digits, and underscores")
-    scope = "-".join(prefecture_codes)
     cache_dir = root / "work/western_japan_postnatal_taxable_cache/relations"
-    municipality_cache = (
-        root / "work/western_japan_postnatal_taxable_cache"
-        / f"municipalities_{scope}.json"
-    )
+    catalog_path = args.municipality_catalog
+    if not catalog_path.is_absolute():
+        catalog_path = root / catalog_path
+    municipalities = load_municipality_catalog(catalog_path, prefecture_codes)
     source_relations = relation_rows_for_scope(root, prefecture_codes)
     if not args.build_only:
-        municipalities = collect_municipality_catalog(
-            prefecture_codes, municipality_cache,
-            args.request_start_interval, args.force,
-        )
         collect_relations(
             source_relations, cache_dir, args.workers,
             args.request_start_interval, args.force,
-        )
-    else:
-        municipalities = collect_municipality_catalog(
-            prefecture_codes, municipality_cache,
-            args.request_start_interval, False,
         )
     if not args.collect_only:
         build_outputs(

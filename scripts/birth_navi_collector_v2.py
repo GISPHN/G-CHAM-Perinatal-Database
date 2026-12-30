@@ -22,6 +22,7 @@ from pathlib import Path
 import requests
 
 import birth_navi_collector as base
+from birth_navi_access import assert_allowed_url
 
 TRANSIENT_HTTP = {500, 502, 504}
 IMMEDIATE_SAFETY_STOP_HTTP = {403, 429, 503}
@@ -72,7 +73,7 @@ class ResilientFetcher(base.Fetcher):
             attempt += 1
             try:
                 r = self.session.get(
-                    url,
+                    assert_allowed_url(url),
                     timeout=self.timeout,
                     allow_redirects=True,
                 )
