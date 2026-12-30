@@ -24,6 +24,8 @@ from urllib import robotparser
 
 import requests
 
+from birth_navi_access import assert_allowed_url
+
 BASE_URL = "https://birth-navi.mhlw.go.jp"
 PARSER_VERSION = "1.0.0"
 DEFAULT_DELAY = 10.0
@@ -233,7 +235,7 @@ class Fetcher:
         rp=robotparser.RobotFileParser(); rp.parse(r.text.splitlines()); self.robots=rp
 
     def fetch(self, fid: int):
-        url=f"{BASE_URL}/facilities/{fid}"
+        url=assert_allowed_url(f"{BASE_URL}/facilities/{fid}")
         if self.robots is None: self.load_robots()
         if not self.robots.can_fetch(self.robot_user_agent,url):
             raise RuntimeError(f"robots.txt does not allow {url}")

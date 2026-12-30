@@ -33,6 +33,7 @@ from datetime import datetime, timezone
 from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
+from birth_navi_access import assert_allowed_url  # noqa: E402
 from build_western_japan_postnatal_taxable import extract_loader_payload  # noqa: E402
 
 BASE_URL = "https://birth-navi.mhlw.go.jp"
@@ -68,7 +69,7 @@ def fetch(bid: str, muni: str, household: str) -> dict:
         {"municipality_code": muni, "household_type": household}
     )
     request = urllib.request.Request(
-        f"{source_url}?{query}",
+        assert_allowed_url(f"{source_url}?{query}"),
         headers={"Accept": "text/html", "User-Agent": USER_AGENT},
     )
     base = {
